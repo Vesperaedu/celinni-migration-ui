@@ -1,0 +1,12 @@
+{
+  "name": "celinni-migration-ui",
+  "version": "1.0.0",
+  "description": "UI collaborative de validation de la migration taxonomie Celinni V2",
+  "private": true,
+  "scripts": {
+    "dev": "vercel dev"
+  },
+  "dependencies": {
+    "@vercel/kv": "^3.0.0"
+  }
+}

@@ -14,6 +14,11 @@
       <span id="validated-count">0</span> / <span id="total-count">0</span> validées
       <div class="progress-bar"><div id="progress-fill"></div></div>
     </div>
+    <div class="validator-bar">
+      <span id="validator-name" class="vname">👤 anonyme</span>
+      <button id="btn-validator" class="mini">changer</button>
+      <span id="cloud-status" class="cloud">…</span>
+    </div>
   </header>
   <div class="filters">
     <input type="search" id="search" placeholder="Rechercher (ref, nom, modèle)…">
@@ -78,6 +83,7 @@
         </div>
         <p class="cat" id="bague-cat"></p>
         <a id="bague-link" href="#" target="_blank" rel="noopener">🌐 Voir sur celinni.com ↗</a>
+        <p id="bague-last-validation" class="last-val"></p>
       </div>
     </div>
 
@@ -109,9 +115,8 @@
     <div class="actions-bar">
       <button id="btn-validate" class="primary">✅ Valider cette bague</button>
       <button id="btn-flag" class="warning">⚑ Flag pour revue</button>
-      <button id="btn-save" class="secondary">💾 Sauver brouillon</button>
-      <button id="btn-prev" class="secondary">← Précédente</button>
-      <button id="btn-next" class="secondary">Suivante →</button>
+      <button id="btn-prev" class="secondary">← Précédente (k)</button>
+      <button id="btn-next" class="secondary">Suivante (j) →</button>
     </div>
   </div>
 </main>
