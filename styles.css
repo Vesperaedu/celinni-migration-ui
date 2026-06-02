@@ -73,7 +73,9 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-
 .field select, .field input { width: 100%; padding: 4px 6px; border: 1px solid var(--border); border-radius: 4px; font-size: 13px; background: white; }
 .field .source { font-size: 10px; color: var(--muted); margin-top: 4px; font-style: italic; }
 .field .multi { display: flex; flex-wrap: wrap; gap: 4px; }
-.field .multi .chip { font-size: 11px; padding: 2px 7px; background: #ede8db; border-radius: 3px; }
+.field .multi .chip { font-size: 11px; padding: 3px 8px; background: #ede8db; border-radius: 3px; cursor: pointer; transition: all .15s; user-select: none; }
+.field .multi .chip:hover { background: #d4ccb7; }
+.field .multi .chip.checked { background: var(--primary); color: white; font-weight: 500; }
 .field .review-flag { position: absolute; top: 6px; right: 6px; font-size: 9px; background: var(--orange); color: white; padding: 2px 5px; border-radius: 3px; }
 
 .atelier-note { font-size: 13px; color: var(--muted); font-style: italic; background: #f2f0eb; padding: 12px; border-radius: 6px; border-left: 3px solid var(--muted); }

@@ -73,10 +73,10 @@ function renderList() {
     li.dataset.id = b.ps_id;
     li.innerHTML = `
       <span class="status-dot ${status}"></span>
-      <img src="${b.image_url}" onerror="this.style.visibility='hidden'">
+      <img src="${b.image_url_small||b.image_url}" loading="lazy" onerror="this.style.visibility='hidden'">
       <div class="info">
         <div class="name">${escapeHtml(b.ps_name)}</div>
-        <div class="meta"><span>${escapeHtml(b.ps_reference)}</span>${v.Collection?'·'+escapeHtml(v.Collection):''}${v.Monture?'·'+escapeHtml(v.Monture):''}</div>
+        <div class="meta"><span>${escapeHtml(b.ps_reference)}</span>${v.Collection?' · '+escapeHtml(v.Collection):''}${v.Monture?' · '+escapeHtml(v.Monture):''}</div>
       </div>
     `;
     li.addEventListener('click', () => selectBague(b));
@@ -192,7 +192,7 @@ function renderMultiField(b, v, field) {
   html += `<div class="multi">`;
   opts.forEach(o => {
     const checked = cur.includes(o);
-    html += `<label class="chip" style="cursor:pointer;${checked?'background:#b8985b;color:white':''}">
+    html += `<label class="chip${checked?' checked':''}">
       <input type="checkbox" data-field="${field}" value="${escapeHtml(o)}" ${checked?'checked':''} style="display:none">
       ${escapeHtml(o)}
     </label>`;
@@ -209,8 +209,7 @@ function renderMultiField(b, v, field) {
       // update visual
       div.querySelectorAll('.chip').forEach(c => {
         const checkbox = c.querySelector('input');
-        c.style.background = checkbox.checked ? '#b8985b' : '#ede8db';
-        c.style.color = checkbox.checked ? 'white' : '';
+        c.classList.toggle('checked', checkbox.checked);
       });
       div.classList.add('modified');
     });
