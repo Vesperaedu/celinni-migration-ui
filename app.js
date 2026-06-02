@@ -14,6 +14,9 @@ let validator = localStorage.getItem(VALIDATOR_KEY) || '';
 let cloudOK = false;
 let lastSyncedAt = 0;
 
+function proxyUrl(u) { return u ? '/api/img?u=' + encodeURIComponent(u) : ''; }
+
+
 const CANON_SIMPLE = ['Famille','Collection','Monture','Forme_pierre_centrale','Type_sertissage','Présence_pavage','Occasion','Genre','Type_pierre_centrale','Type_métal'];
 const ATTRS_MULTI = ['Diamant_central_options','Qualité_diamant_options'];
 const ATTRS_SIMPLE = ['Taille_de_bague','Gravure','Certificat'];
@@ -113,7 +116,7 @@ function renderList() {
     const validatedBy = st.validated_by ? `<span class="vby">👤${escapeHtml(st.validated_by.slice(0,12))}</span>` : '';
     li.innerHTML = `
       <span class="status-dot ${status}"></span>
-      <img src="${b.image_url_small||b.image_url||''}" loading="lazy" onerror="this.style.visibility='hidden'">
+      <img src="${proxyUrl(b.image_url_small||b.image_url)}" loading="lazy" onerror="this.style.visibility='hidden'">
       <div class="info">
         <div class="name">${escapeHtml(b.ps_name)}</div>
         <div class="meta"><span>${escapeHtml(b.ps_reference)}</span>${v.Collection?' · '+escapeHtml(v.Collection):''}${v.Monture?' · '+escapeHtml(v.Monture):''}${validatedBy}</div>
@@ -150,7 +153,7 @@ function selectBague(b) {
   if (st.validated_by) lastVal.innerHTML = `✅ Validée par <b>${escapeHtml(st.validated_by)}</b> le ${st.validated_at?.slice(0,10) || ''}`;
   else if (st.last_modified_at) lastVal.innerHTML = `📝 Dernière modif ${st.last_modified_at?.slice(0,16) || ''}${st.last_validator?' par '+escapeHtml(st.last_validator):''}`;
   else lastVal.innerHTML = '';
-  const img = $('#bague-img'); img.src = b.image_url || '';
+  const img = $('#bague-img'); img.src = proxyUrl(b.image_url);
   img.onerror = () => img.classList.add('error');
 
   const gCanon = $('#grid-canon'); gCanon.innerHTML = '';
