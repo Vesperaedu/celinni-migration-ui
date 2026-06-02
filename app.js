@@ -5,6 +5,11 @@
 // ============================
 const STORAGE_KEY = 'celinni_v2_validation';
 const VALIDATOR_KEY = 'celinni_v2_validator';
+
+const TOKEN_KEY = 'celinni_review_token';
+function getToken() { return localStorage.getItem(TOKEN_KEY) || ''; }
+function setToken(t) { localStorage.setItem(TOKEN_KEY, t); }
+
 let DATA = [];
 let CANON = {};
 let state = {}; // ps_id -> { values, status, notes, validated_at, validated_by, last_modified_at }
@@ -41,12 +46,15 @@ async function cloudGet() {
 }
 async function cloudPost(payload) {
   if (!cloudOK) return false;
+  const token = getToken();
+  if (!token) { setCloudStatus('notoken'); return false; }
   try {
     const r = await fetch('/api/state', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-Review-Token': token },
       body: JSON.stringify(payload),
     });
+    if (r.status === 401) { setCloudStatus('badtoken'); return false; }
     return r.ok;
   } catch (e) {
     console.warn('Cloud POST failed', e);
@@ -69,6 +77,15 @@ function getCurrentValues(b) {
   const st = state[b.ps_id] || {};
   return { ...b.V2, ...(st.values||{}) };
 }
+
+function ensureToken() {
+  if (!getToken()) {
+    const t = prompt('Token de validation (demandé à l\'admin) :');
+    if (t) setToken(t.trim());
+  }
+  return getToken();
+}
+
 function getStatus(b) {
   const st = state[b.ps_id];
   if (st && st.status) return st.status;
@@ -274,11 +291,14 @@ function setCloudStatus(s) {
   if (s === 'synced') { el.textContent = '☁️ synced'; el.className = 'cloud ok'; }
   else if (s === 'fail') { el.textContent = '⚠️ sync KO'; el.className = 'cloud fail'; }
   else if (s === 'offline') { el.textContent = '📴 local only'; el.className = 'cloud offline'; }
+  else if (s === 'notoken') { el.textContent = '🔒 token requis'; el.className = 'cloud fail'; }
+  else if (s === 'badtoken') { el.textContent = '🚫 token invalide'; el.className = 'cloud fail'; }
 }
 
 // ===== Actions =====
 $('#btn-validate').addEventListener('click', async () => {
   if (!current) return;
+  if (!ensureToken()) return;
   if (!validator) { askValidator(); if (!validator) return; }
   if (!state[current.ps_id]) state[current.ps_id] = { values: {}, status: 'pending' };
   state[current.ps_id].status = 'validated';

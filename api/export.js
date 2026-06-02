@@ -1,10 +1,12 @@
-// API : export CSV consolidé bagues_initiales + validations utilisateurs
-// GET /api/export → CSV téléchargeable
-import { kv } from '@vercel/kv';
+// API : export CSV consolidé bagues_initiales + validations utilisateurs (depuis R2)
+import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
 import fs from 'fs';
 import path from 'path';
 
-const KEY_STATE = 'celinni:v2:state';
+const ACCOUNT = process.env.R2_ACCOUNT_ID;
+const BUCKET = process.env.R2_BUCKET;
+const PREFIX = process.env.R2_PREFIX || 'celinni';
+const STATE_KEY = `${PREFIX}/state.json`;
 
 const V2_FIELDS = [
   'Famille','Collection','Monture','Forme_pierre_centrale','Type_sertissage',
@@ -21,13 +23,32 @@ function csvEscape(v) {
   return s;
 }
 
+async function readState() {
+  try {
+    const s3 = new S3Client({
+      region: 'auto',
+      endpoint: `https://${ACCOUNT}.r2.cloudflarestorage.com`,
+      credentials: {
+        accessKeyId: process.env.R2_ACCESS_KEY_ID,
+        secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+      },
+    });
+    const res = await s3.send(new GetObjectCommand({ Bucket: BUCKET, Key: STATE_KEY }));
+    const text = await res.Body.transformToString();
+    return JSON.parse(text);
+  } catch (e) {
+    if (e.name === 'NoSuchKey' || e.$metadata?.httpStatusCode === 404) return { state: {} };
+    throw e;
+  }
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   try {
-    // Charger les données initiales depuis le repo (data/fiancailles.json)
     const dataPath = path.join(process.cwd(), 'data', 'fiancailles.json');
     const bagues = JSON.parse(fs.readFileSync(dataPath, 'utf-8'));
-    const state = (await kv.get(KEY_STATE)) || {};
+    const data = await readState();
+    const state = data.state || {};
 
     const cols = ['ps_id','ps_reference','ps_name','inferred_model','_status','_notes','_validated_at','_validated_by','_last_modified_at',
                   ...V2_FIELDS.map(f => 'V2_'+f),

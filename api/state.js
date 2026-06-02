@@ -1,33 +1,83 @@
-// API : état partagé de validation (Vercel KV)
-// GET  /api/state              → retourne tout l'état { ps_id: {values, status, notes, validator, validated_at} }
-// POST /api/state              → body = { ps_id, values?, status?, notes?, validator? } → merge & save
-// GET  /api/state?since=ISO    → retourne uniquement les changements depuis cette date (long-polling friendly)
+// API : état partagé de validation — backend Cloudflare R2 (S3-compatible)
+// GET  /api/state             → renvoie tout l'état { state: {...}, lastupd: ISO }
+// POST /api/state             → header X-Review-Token requis ; body = { ps_id, values?, status?, notes?, validator? }
+//
+// Stockage : objet R2 unique `{R2_PREFIX}/state.json`
+// Race conditions : last-write-wins (acceptable pour <10 valideurs concurrents)
 
-import { kv } from '@vercel/kv';
+import { S3Client, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 
-const KEY_STATE = 'celinni:v2:state';     // hash global de tous les états
-const KEY_LASTUPD = 'celinni:v2:lastupd'; // timestamp dernière modif
+const ACCOUNT = process.env.R2_ACCOUNT_ID;
+const BUCKET = process.env.R2_BUCKET;
+const PREFIX = process.env.R2_PREFIX || 'celinni';
+const TOKEN = process.env.REVIEW_TOKEN;
+const STATE_KEY = `${PREFIX}/state.json`;
+
+let s3Client = null;
+function getS3() {
+  if (!s3Client) {
+    s3Client = new S3Client({
+      region: 'auto',
+      endpoint: `https://${ACCOUNT}.r2.cloudflarestorage.com`,
+      credentials: {
+        accessKeyId: process.env.R2_ACCESS_KEY_ID,
+        secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+      },
+    });
+  }
+  return s3Client;
+}
+
+async function readState() {
+  try {
+    const cmd = new GetObjectCommand({ Bucket: BUCKET, Key: STATE_KEY });
+    const res = await getS3().send(cmd);
+    const text = await res.Body.transformToString();
+    return JSON.parse(text);
+  } catch (e) {
+    if (e.name === 'NoSuchKey' || e.$metadata?.httpStatusCode === 404) {
+      return { state: {}, lastupd: null };
+    }
+    throw e;
+  }
+}
+
+async function writeState(data) {
+  const cmd = new PutObjectCommand({
+    Bucket: BUCKET,
+    Key: STATE_KEY,
+    Body: JSON.stringify(data),
+    ContentType: 'application/json',
+    CacheControl: 'no-cache, no-store, must-revalidate',
+  });
+  await getS3().send(cmd);
+}
 
 export default async function handler(req, res) {
-  // CORS pour permettre l'accès depuis le navigateur
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Review-Token');
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
 
   try {
     if (req.method === 'GET') {
-      const state = (await kv.get(KEY_STATE)) || {};
-      const lastupd = (await kv.get(KEY_LASTUPD)) || null;
-      res.status(200).json({ state, lastupd });
+      const data = await readState();
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(200).json(data);
       return;
     }
 
     if (req.method === 'POST') {
+      const provided = req.headers['x-review-token'] || (req.body && req.body.token);
+      if (!provided || provided !== TOKEN) {
+        res.status(401).json({ error: 'token invalide ou manquant (header X-Review-Token)' });
+        return;
+      }
       const { ps_id, values, status, notes, validator } = req.body || {};
       if (!ps_id) { res.status(400).json({ error: 'ps_id requis' }); return; }
-      const state = (await kv.get(KEY_STATE)) || {};
-      const prev = state[ps_id] || {};
+      const data = await readState();
+      const state = data.state || {};
+      const prev = state[String(ps_id)] || {};
       const now = new Date().toISOString();
       const next = {
         ...prev,
@@ -38,15 +88,16 @@ export default async function handler(req, res) {
         last_modified_at: now,
         ...(status === 'validated' && { validated_at: now, validated_by: validator || prev.validated_by || 'anonyme' }),
       };
-      state[ps_id] = next;
-      await kv.set(KEY_STATE, state);
-      await kv.set(KEY_LASTUPD, now);
+      state[String(ps_id)] = next;
+      const newData = { state, lastupd: now };
+      await writeState(newData);
       res.status(200).json({ ok: true, entry: next, lastupd: now });
       return;
     }
 
     res.status(405).json({ error: 'Method not allowed' });
   } catch (e) {
-    res.status(500).json({ error: String(e) });
+    console.error('state.js error:', e);
+    res.status(500).json({ error: e.message || String(e) });
   }
 }
