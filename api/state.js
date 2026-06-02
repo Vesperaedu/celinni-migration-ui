@@ -68,10 +68,14 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'POST') {
-      const provided = req.headers['x-review-token'] || (req.body && req.body.token);
-      if (!provided || provided !== TOKEN) {
-        res.status(401).json({ error: 'token invalide ou manquant (header X-Review-Token)' });
-        return;
+      // Auth optionnelle : si REVIEW_TOKEN est défini en env, on l'exige.
+      // Sinon accès libre (n'importe qui avec l'URL peut écrire).
+      if (TOKEN) {
+        const provided = req.headers['x-review-token'] || (req.body && req.body.token);
+        if (!provided || provided !== TOKEN) {
+          res.status(401).json({ error: 'token invalide ou manquant (header X-Review-Token)' });
+          return;
+        }
       }
       const { ps_id, values, status, notes, validator } = req.body || {};
       if (!ps_id) { res.status(400).json({ error: 'ps_id requis' }); return; }

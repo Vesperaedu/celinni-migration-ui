@@ -46,15 +46,15 @@ async function cloudGet() {
 }
 async function cloudPost(payload) {
   if (!cloudOK) return false;
-  const token = getToken();
-  if (!token) { setCloudStatus('notoken'); return false; }
   try {
+    const headers = { 'Content-Type': 'application/json' };
+    const token = getToken();
+    if (token) headers['X-Review-Token'] = token;  // optionnel
     const r = await fetch('/api/state', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Review-Token': token },
-      body: JSON.stringify(payload),
+      method: 'POST', headers, body: JSON.stringify(payload),
     });
     if (r.status === 401) { setCloudStatus('badtoken'); return false; }
+    if (r.ok) setCloudStatus('synced');
     return r.ok;
   } catch (e) {
     console.warn('Cloud POST failed', e);
@@ -79,11 +79,7 @@ function getCurrentValues(b) {
 }
 
 function ensureToken() {
-  if (!getToken()) {
-    const t = prompt('Token de validation (demandé à l\'admin) :');
-    if (t) setToken(t.trim());
-  }
-  return getToken();
+  return true;  // accès libre, pas de token requis
 }
 
 function getStatus(b) {
