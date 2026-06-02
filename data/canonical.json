@@ -1,0 +1,119 @@
+{
+  "Famille": [
+    "Bague de fiançailles",
+    "Alliance",
+    "Demi-alliance",
+    "Haute Joaillerie"
+  ],
+  "Collection": [
+    "Promesse",
+    "Ma Vie",
+    "Mon Amour",
+    "Reine",
+    "Duo",
+    "Baby Love",
+    "Elle",
+    "Mon Trésor",
+    "Celinni 1968",
+    "Alphabet",
+    "Anniversaire",
+    "Eclosion"
+  ],
+  "Monture": [
+    "Solitaire",
+    "Solitaire épaulé",
+    "Halo",
+    "Double Halo",
+    "Trilogie",
+    "Entourage",
+    "Vintage",
+    "Toi et Moi",
+    "Cocktail"
+  ],
+  "Forme_pierre_centrale": [
+    "Rond",
+    "Coussin",
+    "Ovale",
+    "Poire",
+    "Radiant",
+    "Émeraude",
+    "Marquise",
+    "Asscher",
+    "Cœur",
+    "Princess"
+  ],
+  "Type_sertissage": [
+    "Griffes",
+    "Clos",
+    "Rail",
+    "Grain",
+    "Pavé",
+    "Invisible"
+  ],
+  "Présence_pavage": [
+    "Aucun",
+    "Partiel",
+    "Demi-tour",
+    "Trois-quarts",
+    "Tour complet"
+  ],
+  "Occasion": [
+    "Fiançailles",
+    "Mariage",
+    "Anniversaire",
+    "Cadeau"
+  ],
+  "Genre": [
+    "Femme",
+    "Homme",
+    "Mixte",
+    ""
+  ],
+  "Type_pierre_centrale": [
+    "Diamant naturel",
+    "Saphir naturel",
+    "Rubis naturel",
+    "Émeraude naturelle"
+  ],
+  "Type_métal": [
+    "Or Blanc 18K (750/1000)",
+    "Or Jaune 18K (750/1000)",
+    "Or Rose 18K (750/1000)",
+    "Platine 950/1000"
+  ],
+  "Gravure": [
+    "Oui",
+    "Non"
+  ],
+  "Certificat": [
+    "GIA",
+    "HRD",
+    "IGI",
+    "Certificat Celinni"
+  ],
+  "Qualité_diamant": [
+    "D-IF",
+    "E-VVS2",
+    "G-VS1",
+    "H-SI1",
+    "I-I1"
+  ],
+  "Diamant_central": [
+    "0.10",
+    "0.15",
+    "0.20",
+    "0.25",
+    "0.30",
+    "0.50",
+    "0.70",
+    "1.00",
+    "1.50",
+    "2.00",
+    "2.50",
+    "3.00",
+    "3.50",
+    "4.00",
+    "4.50",
+    "5.00"
+  ]
+}
