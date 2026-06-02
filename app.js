@@ -45,17 +45,28 @@ function getStatus(b) {
 function renderList() {
   const search = $('#search').value.toLowerCase();
   const fStatus = $('#filter-status').value;
-  const fColl = $('#filter-collection').value;
-  const fMont = $('#filter-monture').value;
-  const fFam = $('#filter-famille').value;
+  const filters = {
+    Collection: $('#filter-collection').value,
+    Monture: $('#filter-monture').value,
+    Famille: $('#filter-famille').value,
+    Forme_pierre_centrale: $('#filter-forme').value,
+    Type_sertissage: $('#filter-sertissage').value,
+    Présence_pavage: $('#filter-pavage').value,
+    Type_métal: $('#filter-metal').value,
+  };
 
   filtered = DATA.filter(b => {
     const v = getCurrentValues(b);
     const s = getStatus(b);
     if (fStatus && s !== fStatus) return false;
-    if (fColl && v.Collection !== fColl) return false;
-    if (fMont && v.Monture !== fMont) return false;
-    if (fFam && v.Famille !== fFam) return false;
+    for (const [k, val] of Object.entries(filters)) {
+      if (!val) continue;
+      if (val === '__EMPTY__') {
+        if (v[k]) return false;
+      } else {
+        if (v[k] !== val) return false;
+      }
+    }
     if (search) {
       const blob = (b.ps_reference + ' ' + b.ps_name + ' ' + b.inferred_model).toLowerCase();
       if (!blob.includes(search)) return false;
@@ -328,9 +339,12 @@ $('#btn-reset').addEventListener('click', () => {
 });
 
 // Filter handlers
-['search','filter-status','filter-collection','filter-monture','filter-famille'].forEach(id => {
-  $('#'+id).addEventListener('input', renderList);
-  $('#'+id).addEventListener('change', renderList);
+['search','filter-status','filter-collection','filter-monture','filter-famille',
+ 'filter-forme','filter-sertissage','filter-pavage','filter-metal'].forEach(id => {
+  const el = $('#'+id);
+  if (!el) return;
+  el.addEventListener('input', renderList);
+  el.addEventListener('change', renderList);
 });
 
 function escapeHtml(s) {
@@ -341,17 +355,23 @@ function escapeHtml(s) {
 async function init() {
   loadState();
   const [d, c] = await Promise.all([
-    fetch('data/fiancailles.json').then(r => r.json()),
-    fetch('data/canonical.json').then(r => r.json()),
+    fetch('data/fiancailles.json?v='+Date.now()).then(r => r.json()),
+    fetch('data/canonical.json?v='+Date.now()).then(r => r.json()),
   ]);
   DATA = d; CANON = c;
-  // Filtres
-  const colls = [...new Set(DATA.map(b => (state[b.ps_id]?.values?.Collection) ?? b.V2.Collection).filter(Boolean))].sort();
-  colls.forEach(c => $('#filter-collection').innerHTML += `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`);
-  const monts = [...new Set(DATA.map(b => (state[b.ps_id]?.values?.Monture) ?? b.V2.Monture).filter(Boolean))].sort();
-  monts.forEach(c => $('#filter-monture').innerHTML += `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`);
-  const fams = [...new Set(DATA.map(b => (state[b.ps_id]?.values?.Famille) ?? b.V2.Famille).filter(Boolean))].sort();
-  fams.forEach(c => $('#filter-famille').innerHTML += `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`);
+  // Populate filter dropdowns dynamiquement
+  const populate = (selectId, field) => {
+    const el = $('#'+selectId);
+    const vals = [...new Set(DATA.map(b => (state[b.ps_id]?.values?.[field]) ?? b.V2[field]).filter(Boolean))].sort();
+    vals.forEach(v => el.innerHTML += `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`);
+  };
+  populate('filter-collection', 'Collection');
+  populate('filter-monture', 'Monture');
+  populate('filter-famille', 'Famille');
+  populate('filter-forme', 'Forme_pierre_centrale');
+  populate('filter-sertissage', 'Type_sertissage');
+  populate('filter-pavage', 'Présence_pavage');
+  populate('filter-metal', 'Type_métal');
   renderList();
   updateProgress();
 }
