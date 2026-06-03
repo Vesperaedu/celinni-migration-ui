@@ -441,3 +441,193 @@ async function init() {
   setInterval(pollUpdates, 15000);
 }
 init();
+
+// ============================
+// ONGLET RÉFÉRENTIEL CEO
+// ============================
+let REF = null;          // { fields:[{...}], meta, ... }
+let REF_HISTORY = null;  // { changes:[...] }
+let editingFieldId = null;
+
+const BUCKET_KEYS = ['Attribut', 'Filtre SEO', 'Caractéristique commerciale', 'Atelier'];
+
+async function loadReferentiel() {
+  try {
+    const r = await fetch('/api/referentiel?v='+Date.now(), { cache: 'no-store' });
+    if (!r.ok) { console.warn('GET /api/referentiel failed', r.status); return; }
+    REF = await r.json();
+    renderReferentiel();
+    // Charger l'historique en bonus
+    fetch('https://pub-df0f2ab1b82a43deaadb117ee7903666.r2.dev/celinni/referentiel/HISTORY.json?v='+Date.now())
+      .then(r => r.ok ? r.json() : null)
+      .then(h => { REF_HISTORY = h; renderHistory(); })
+      .catch(() => {});
+    // Mettre à jour CANON à partir du référentiel pour que l'onglet bagues utilise les libellés à jour
+    syncCanonFromRef();
+  } catch (e) {
+    console.error('loadReferentiel error', e);
+  }
+}
+
+function syncCanonFromRef() {
+  if (!REF) return;
+  // Mapping nom CEO → key utilisée dans l'onglet bagues (canonical.json)
+  const CEO_TO_BAGUE = {
+    'Famille':'Famille',
+    'Collection':'Collection',
+    'Monture':'Monture',
+    'Forme pierre centrale':'Forme_pierre_centrale',
+    'Type sertissage':'Type_sertissage',
+    'Présence pavage':'Présence_pavage',
+    'Occasion':'Occasion',
+    'Genre':'Genre',
+    'Type pierre centrale':'Type_pierre_centrale',
+    'Type métal':'Type_métal',
+    'Gravure':'Gravure',
+    'Certificat':'Certificat',
+    'Qualité diamant':'Qualité_diamant',
+    'Diamant central':'Diamant_central',
+    'Taille de bague':'Taille_de_bague',
+  };
+  for (const field of REF.fields) {
+    const key = CEO_TO_BAGUE[field['Nom champ']];
+    if (!key) continue;
+    const vals = (field['Valeurs']||'').split(/;\s*/).map(s => s.trim()).filter(Boolean);
+    if (vals.length) CANON[key] = vals;
+  }
+}
+
+function renderReferentiel() {
+  if (!REF) return;
+  $('#ref-version').textContent = 'version : ' + (REF.version || '?');
+  $('#ref-updated').textContent = '🕒 ' + (REF.updated_at || '').slice(0,16).replace('T',' ') + (REF.updated_by?' par '+REF.updated_by:'');
+  $('#ref-count').textContent = (REF.fields||[]).length + ' champs';
+
+  // Reset
+  BUCKET_KEYS.forEach(k => {
+    const el = document.getElementById('ref-list-'+k);
+    if (el) el.innerHTML = '';
+  });
+
+  // Groupe par catégorie
+  const byBucket = {};
+  REF.fields.forEach(f => {
+    const cat = f['Catégorie'] || 'Autre';
+    if (!byBucket[cat]) byBucket[cat] = [];
+    byBucket[cat].push(f);
+  });
+
+  for (const bucket of BUCKET_KEYS) {
+    const fields = byBucket[bucket] || [];
+    const listEl = document.getElementById('ref-list-'+bucket);
+    if (!listEl) continue;
+    const countEl = document.getElementById('ref-count-'+bucket);
+    if (countEl) countEl.textContent = `${fields.length} champ${fields.length>1?'s':''}`;
+
+    fields.forEach(f => {
+      const card = document.createElement('div');
+      card.className = 'ref-field';
+      const vals = (f['Valeurs']||'').split(/;\s*/).filter(Boolean);
+      const chipsHtml = vals.length
+        ? vals.slice(0,30).map(v => `<span class="chip">${escapeHtml(v)}</span>`).join('') + (vals.length>30?` <span class="chip">+${vals.length-30}</span>`:'')
+        : '<em style="color:var(--muted)">(valeurs spécifiques au produit)</em>';
+      card.innerHTML = `
+        <div class="ref-field-header">
+          <span class="ref-field-name">${escapeHtml(f['Nom champ']||'')}</span>
+          <div class="ref-field-meta">
+            <span class="pill ${(f['Prestashop']||'').toLowerCase()}">PS:${escapeHtml(f['Prestashop']||'')}</span>
+            <span class="pill ${(f['Visible client']||'').toLowerCase()}">Visible:${escapeHtml(f['Visible client']||'')}</span>
+            <span class="pill ${(f['Filtre']||'').toLowerCase()}">Filtre:${escapeHtml(f['Filtre']||'')}</span>
+          </div>
+        </div>
+        <div class="ref-field-values">${chipsHtml}</div>
+        <div class="ref-field-actions">
+          <button class="primary btn-edit" data-id="${f._id}">✏️ Modifier</button>
+        </div>
+      `;
+      card.querySelector('.btn-edit').addEventListener('click', () => openEditModal(f));
+      listEl.appendChild(card);
+    });
+  }
+}
+
+function renderHistory() {
+  const el = $('#ref-history-list'); if (!el) return;
+  if (!REF_HISTORY || !REF_HISTORY.changes || !REF_HISTORY.changes.length) {
+    el.innerHTML = '<p style="color:var(--muted);font-size:12px">Aucune modification pour l\'instant.</p>';
+    return;
+  }
+  const recent = REF_HISTORY.changes.slice(-20).reverse();
+  el.innerHTML = recent.map(c => `
+    <div class="history-entry">
+      <span class="who">${escapeHtml(c.by||'?')}</span>
+      <span class="when">${(c.at||'').slice(0,16).replace('T',' ')}</span>
+      <span class="what">a modifié <b>${escapeHtml(c.field_name||'')}</b></span>
+      ${c.reason?`<div class="reason">→ ${escapeHtml(c.reason)}</div>`:''}
+    </div>
+  `).join('');
+}
+
+function openEditModal(field) {
+  editingFieldId = field._id;
+  $('#modal-title').textContent = 'Modifier : ' + (field['Nom champ']||'');
+  $('#modal-nom').value = field['Nom champ']||'';
+  $('#modal-cat').value = field['Catégorie']||'Attribut';
+  $('#modal-vals').value = field['Valeurs']||'';
+  $('#modal-vis').value = field['Visible client']||'Oui';
+  $('#modal-filtre').value = field['Filtre']||'Non';
+  $('#modal-reason').value = '';
+  $('#edit-modal').style.display = 'flex';
+}
+
+function closeEditModal() {
+  editingFieldId = null;
+  $('#edit-modal').style.display = 'none';
+}
+
+async function saveEdit() {
+  if (!editingFieldId) return;
+  const changes = {
+    'Nom champ': $('#modal-nom').value.trim(),
+    'Catégorie': $('#modal-cat').value,
+    'Valeurs': $('#modal-vals').value.trim(),
+    'Visible client': $('#modal-vis').value,
+    'Filtre': $('#modal-filtre').value,
+  };
+  const reason = $('#modal-reason').value.trim();
+  const editor = validator || 'anonyme';
+  try {
+    const r = await fetch('/api/referentiel', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-Editor-Name': editor },
+      body: JSON.stringify({ field_id: editingFieldId, changes, reason, editor }),
+    });
+    if (!r.ok) { alert('Sauvegarde KO : HTTP '+r.status); return; }
+    closeEditModal();
+    // Recharger pour avoir l'état frais
+    await loadReferentiel();
+  } catch (e) {
+    alert('Erreur réseau : '+e.message);
+  }
+}
+
+// ============================
+// TABS
+// ============================
+function switchTab(tabId) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabId));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'tab-'+tabId));
+  // Charger le référentiel à la 1ère ouverture
+  if (tabId === 'referentiel' && !REF) loadReferentiel();
+}
+
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+// Modal handlers
+const modalCancel = $('#modal-cancel'); if (modalCancel) modalCancel.addEventListener('click', closeEditModal);
+const modalSave = $('#modal-save'); if (modalSave) modalSave.addEventListener('click', saveEdit);
+const editModal = $('#edit-modal');
+if (editModal) editModal.addEventListener('click', (e) => { if (e.target === editModal) closeEditModal(); });
+
+// Pré-charger le référentiel en background pour que CANON soit à jour côté onglet bagues
+window.setTimeout(() => { if (!REF) loadReferentiel(); }, 1500);

@@ -3,21 +3,32 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Celinni — Validation migration V2</title>
+<title>Celinni — Migration V2</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+
+<nav id="topnav">
+  <div class="brand">Celinni V2</div>
+  <div class="tabs">
+    <button class="tab active" data-tab="bagues">🎀 Bagues à valider</button>
+    <button class="tab" data-tab="referentiel">📋 Référentiel CEO</button>
+  </div>
+  <div class="topnav-right">
+    <span id="validator-name" class="vname">👤 anonyme</span>
+    <button id="btn-validator" class="mini">changer</button>
+    <span id="cloud-status" class="cloud">…</span>
+  </div>
+</nav>
+
+<!-- ============== ONGLET 1 : BAGUES ============== -->
+<div id="tab-bagues" class="tab-content active">
 <aside id="sidebar">
   <header>
-    <h1>Celinni V2</h1>
+    <h1>Bagues V2</h1>
     <div class="progress">
       <span id="validated-count">0</span> / <span id="total-count">0</span> validées
       <div class="progress-bar"><div id="progress-fill"></div></div>
-    </div>
-    <div class="validator-bar">
-      <span id="validator-name" class="vname">👤 anonyme</span>
-      <button id="btn-validator" class="mini">changer</button>
-      <span id="cloud-status" class="cloud">…</span>
     </div>
   </header>
   <div class="filters">
@@ -120,6 +131,112 @@
     </div>
   </div>
 </main>
+</div>
+
+<!-- ============== ONGLET 2 : RÉFÉRENTIEL ============== -->
+<div id="tab-referentiel" class="tab-content">
+  <div class="ref-header">
+    <h1>📋 Référentiel CEO V2</h1>
+    <p class="ref-subtitle">Source de vérité catégorielle. Les modifications ici se reflètent immédiatement dans l'onglet "Bagues".</p>
+    <div class="ref-stats">
+      <span id="ref-version">version : …</span>
+      <span id="ref-updated">…</span>
+      <span id="ref-count">… champs</span>
+    </div>
+  </div>
+
+  <section class="ref-explainer">
+    <h3>Comprendre les 4 catégories</h3>
+    <div class="bucket-explain">
+      <div class="bucket-card attribut">
+        <h4>🎯 Attribut</h4>
+        <p><strong>Choix d'achat client</strong> — le client choisit la valeur au moment de l'achat (Qualité diamant, Carat central, Type métal, Taille de bague…).</p>
+        <p class="bucket-impl">PS : <code>attribute_group</code> avec combinaisons → 1 produit configurable propose plusieurs SKUs internes.</p>
+      </div>
+      <div class="bucket-card filtre">
+        <h4>🔍 Filtre SEO</h4>
+        <p><strong>Catégorisation produit, recherche & filtre</strong> — caractérise le produit, le client peut filtrer (Famille, Monture, Collection, Forme pierre…).</p>
+        <p class="bucket-impl">PS : <code>product_features</code> avec 1 valeur par produit, exposée dans Layered Navigation.</p>
+      </div>
+      <div class="bucket-card carac">
+        <h4>📝 Caractéristique commerciale</h4>
+        <p><strong>Information produit</strong> — affichée sur la fiche produit (Savoir-faire, Garantie, Mise à taille…). Valeurs souvent identiques pour tous.</p>
+        <p class="bucket-impl">PS : <code>product_features</code> avec valeur fixe ou propre au produit.</p>
+      </div>
+      <div class="bucket-card atelier">
+        <h4>🏭 Atelier</h4>
+        <p><strong>Données internes</strong> — ne sont PAS visibles client (Réf CAO, Fournisseur, Poids par taille…).</p>
+        <p class="bucket-impl">PS : <code>product_features</code> en visibilité front=NON (ou Odoo seul).</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="ref-bucket" id="ref-bucket-Attribut">
+    <h3 class="bucket-header attribut">🎯 Attribut <span class="bucket-count" id="ref-count-Attribut"></span></h3>
+    <div class="ref-fields" id="ref-list-Attribut"></div>
+  </section>
+
+  <section class="ref-bucket" id="ref-bucket-Filtre SEO">
+    <h3 class="bucket-header filtre">🔍 Filtre SEO <span class="bucket-count" id="ref-count-Filtre SEO"></span></h3>
+    <div class="ref-fields" id="ref-list-Filtre SEO"></div>
+  </section>
+
+  <section class="ref-bucket" id="ref-bucket-Caractéristique commerciale">
+    <h3 class="bucket-header carac">📝 Caractéristique commerciale <span class="bucket-count" id="ref-count-Caractéristique commerciale"></span></h3>
+    <div class="ref-fields" id="ref-list-Caractéristique commerciale"></div>
+  </section>
+
+  <section class="ref-bucket" id="ref-bucket-Atelier">
+    <h3 class="bucket-header atelier">🏭 Atelier <span class="bucket-count" id="ref-count-Atelier"></span></h3>
+    <div class="ref-fields" id="ref-list-Atelier"></div>
+  </section>
+
+  <section class="ref-history">
+    <h3>📜 Historique des modifications</h3>
+    <div id="ref-history-list"></div>
+  </section>
+</div>
+
+<!-- Edit modal -->
+<div id="edit-modal" class="modal" style="display:none">
+  <div class="modal-content">
+    <h3 id="modal-title">Modifier le champ</h3>
+    <div class="modal-body">
+      <label>Nom du champ <input id="modal-nom" type="text"></label>
+      <label>Catégorie
+        <select id="modal-cat">
+          <option value="Attribut">Attribut (choix client)</option>
+          <option value="Filtre SEO">Filtre SEO</option>
+          <option value="Caractéristique commerciale">Caractéristique commerciale</option>
+          <option value="Atelier">Atelier (interne)</option>
+        </select>
+      </label>
+      <label>Valeurs autorisées (séparées par <code>;</code>)
+        <textarea id="modal-vals" rows="4"></textarea>
+      </label>
+      <label>Visible client
+        <select id="modal-vis">
+          <option value="Oui">Oui</option>
+          <option value="Non">Non</option>
+        </select>
+      </label>
+      <label>Filtre
+        <select id="modal-filtre">
+          <option value="Oui">Oui</option>
+          <option value="Non">Non</option>
+        </select>
+      </label>
+      <label>Raison du changement (pour l'historique)
+        <input id="modal-reason" type="text" placeholder="Ex: Renommage Solitaire → Solitaire simple">
+      </label>
+    </div>
+    <div class="modal-actions">
+      <button id="modal-cancel" class="secondary">Annuler</button>
+      <button id="modal-save" class="primary">💾 Sauvegarder</button>
+    </div>
+  </div>
+</div>
+
 <script src="app.js"></script>
 </body>
 </html>
