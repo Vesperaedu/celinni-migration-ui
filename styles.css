@@ -40,6 +40,8 @@ button.mini { padding: 3px 8px; font-size: 10px; }
 #tab-bagues { flex-direction: row; }
 #tab-referentiel { flex-direction: column; overflow-y: auto; padding: 24px 32px; display: none; }
 #tab-referentiel.active { display: block; padding: 24px 32px; }
+.scope-note { font-size: 11px; color: var(--muted); background: #faf8f3; padding: 6px 10px; border-radius: 4px; margin: 8px 0; border-left: 3px solid var(--primary); }
+.scope-note b { color: var(--primary-dark); }
 
 /* === Sidebar (onglet bagues) === */
 #sidebar { width: 380px; background: var(--panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; height: 100%; }

@@ -418,8 +418,21 @@ async function init() {
     setCloudStatus('offline');
   }
   if (validator) $('#validator-name').textContent = '👤 '+validator;
+  // Source primaire : R2 (vérité absolue). Fallback : fichier statique du repo.
+  const R2_FIANCAILLES = 'https://pub-df0f2ab1b82a43deaadb117ee7903666.r2.dev/celinni/bagues/fiancailles_388.json';
+  async function loadFiancailles() {
+    try {
+      const r = await fetch(R2_FIANCAILLES + '?v='+Date.now(), { cache: 'no-store' });
+      if (r.ok) {
+        console.log('✅ Fiançailles chargées depuis R2');
+        return await r.json();
+      }
+    } catch (e) { console.warn('R2 fetch failed, fallback local', e); }
+    const r2 = await fetch('data/fiancailles.json?v='+Date.now());
+    return await r2.json();
+  }
   const [d, c] = await Promise.all([
-    fetch('data/fiancailles.json?v='+Date.now()).then(r => r.json()),
+    loadFiancailles(),
     fetch('data/canonical.json?v='+Date.now()).then(r => r.json()),
   ]);
   DATA = d; CANON = c;
