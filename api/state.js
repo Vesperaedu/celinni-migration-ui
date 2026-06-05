@@ -2,14 +2,16 @@
 // GET  /api/state             → renvoie tout l'état { state: {...}, lastupd: ISO }
 // POST /api/state             → header X-Review-Token requis ; body = { ps_id, values?, status?, notes?, validator? }
 //
-// Stockage : objet R2 unique `{R2_PREFIX}/state.json`
+// Stockage : objet R2 unique `{R2_MIGRATION_PREFIX}/state.json` (préfixe dédié, séparé des apps images)
 // Race conditions : last-write-wins (acceptable pour <10 valideurs concurrents)
 
 import { S3Client, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 
 const ACCOUNT = process.env.R2_ACCOUNT_ID;
 const BUCKET = process.env.R2_BUCKET;
-const PREFIX = process.env.R2_PREFIX || 'celinni';
+// Préfixe R2 DÉDIÉ à la migration — totalement séparé de `celinni/` qui
+// appartient aux apps d'images (studio = génération, review = validation CEO).
+const PREFIX = process.env.R2_MIGRATION_PREFIX || 'celinni-migration';
 const TOKEN = process.env.REVIEW_TOKEN;
 const STATE_KEY = `${PREFIX}/state.json`;
 

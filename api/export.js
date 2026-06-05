@@ -5,7 +5,8 @@ import path from 'path';
 
 const ACCOUNT = process.env.R2_ACCOUNT_ID;
 const BUCKET = process.env.R2_BUCKET;
-const PREFIX = process.env.R2_PREFIX || 'celinni';
+// Préfixe R2 DÉDIÉ à la migration — séparé de `celinni/` (apps images studio/review).
+const PREFIX = process.env.R2_MIGRATION_PREFIX || 'celinni-migration';
 const STATE_KEY = `${PREFIX}/state.json`;
 
 const V2_FIELDS = [

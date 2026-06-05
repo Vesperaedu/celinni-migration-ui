@@ -2,13 +2,14 @@
 // GET  /api/referentiel          → renvoie le référentiel complet
 // PUT  /api/referentiel          → met à jour le référentiel (body = { field_id, changes, by, reason })
 //
-// Stockage : R2 `celinni/referentiel/ceo_referentiel_v2.json`
-// Historique : R2 `celinni/referentiel/HISTORY.json`
+// Stockage : R2 `celinni-migration/referentiel/ceo_referentiel_v2.json`
+// Historique : R2 `celinni-migration/referentiel/HISTORY.json`
 import { S3Client, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 
 const ACCOUNT = process.env.R2_ACCOUNT_ID;
 const BUCKET = process.env.R2_BUCKET;
-const PREFIX = process.env.R2_PREFIX || 'celinni';
+// Préfixe R2 DÉDIÉ à la migration — séparé de `celinni/` (apps images studio/review).
+const PREFIX = process.env.R2_MIGRATION_PREFIX || 'celinni-migration';
 const REF_KEY = `${PREFIX}/referentiel/ceo_referentiel_v2.json`;
 const HIST_KEY = `${PREFIX}/referentiel/HISTORY.json`;
 
